@@ -88,6 +88,7 @@
         <li><a href="#vibe">3. Vibe mode</a></li>
         <li><a href="#collab">4. Collab</a></li>
         <li><a href="#agents-vs-skills">5. Agents vs. skills</a></li>
+        <li><a href="#case-study">6. Case study: two-way agents (Pi to Pi)</a></li>
         <li><a href="#recommendation">Recommendation</a></li>
         <li><a href="#resources">Resources</a></li>
       </ul>
@@ -287,6 +288,50 @@ cd ~/proj &amp;&amp; omp</code></pre>
       that's <code>AGENTS.md</code>/context files.</li>
 </ul>
 
+<h2 id="case-study">6. Case study: two-way agents (Pi to Pi)</h2>
+<p>IndyDevDan's <a href="https://www.youtube.com/watch?v=PIdETjcXNIk">Pi to Pi</a> demo (34 min) runs four
+   pi agents as <strong>equals</strong> &mdash; no orchestrator &mdash; across two machines: a production
+   agent guarding PII on a Mac Mini and a dev agent on a laptop that reproduces a production bug from a
+   <em>redacted</em> data slice. The whole system is four primitives: list peers, send (optionally await),
+   poll, block-wait. His extensions live in
+   <a href="https://github.com/disler/pi-vs-claude-code">pi-vs-claude-code</a> (<code>comms</code> for one
+   device, <code>comms-net</code> for a Bun server across the network).</p>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Video concept</th><th>Pi (video)</th><th>omp native equivalent</th></tr></thead>
+  <tbody>
+    <tr><td>List agents on the network</td><td><code>list_agents</code></td><td><code>read agent://peers</code> / <code>agent://peers?all</code></td></tr>
+    <tr><td>Send a prompt to a peer</td><td><code>send</code> &rarr; message id</td><td><code>write agent://&lt;pid&gt;</code></td></tr>
+    <tr><td>Await / block on a reply</td><td><code>await</code> / blocking wait</td><td><code>wait</code> tool; agent handles <code>.wait()</code></td></tr>
+    <tr><td>Non-blocking pull</td><td>inbox polling</td><td>read agent output (<code>agent://&lt;id&gt;</code>); peers extensions add inboxes</td></tr>
+    <tr><td>Cross-device pool</td><td><code>comms-net</code> Bun server</td><td>collab relay, omp-peers ssh hosts, pip2p WebSocket</td></tr>
+    <tr><td>Prod gatekeeper (PII redaction)</td><td>prompt-level contract</td><td>agent <code>tools:</code> restrictions + message contracts designed with redaction in scope</td></tr>
+    <tr><td>Verifier double-check</td><td>peer flags 10 wrong claims</td><td><code>reviewer</code>/<code>security-reviewer</code> agents; structured <code>DONE</code>/<code>BLOCKED</code> reports</td></tr>
+  </tbody>
+</table>
+</div>
+<h3>What to learn from it for pi/omp</h3>
+<ul>
+  <li><strong>Flat beats hierarchy when information lives at the worker level.</strong> Best system
+      knowledge sits with the agent closest to the data; peer-to-peer lets it flow sideways instead of
+      dying in a delegation chain. omp's IRC/<code>agent://</code> messaging is exactly this primitive.</li>
+  <li><strong>Design the data boundary into the conversation.</strong> The prod agent never leaks PII;
+      it shares only redacted slices. With omp, combine tool restrictions (<code>tools:</code> frontmatter,
+      approval modes) with explicit message contracts &mdash; redaction stays a prompt-level discipline.</li>
+  <li><strong>A focused agent is a performant agent.</strong> Don't wait for giant context windows to
+      stuff everything in; give each specialist its own window and let peers query what they need.
+      Context engineering is &ldquo;just the right things&rdquo;, not &ldquo;all the right things&rdquo;.</li>
+  <li><strong>Mixed-model teams catch each other's errors.</strong> GPT-5.5 and Opus cross-checked the
+      feature-parity doc and found 10 corrections. In omp: per-agent <code>model</code> frontmatter,
+      <code>task.agentModelOverrides</code>, <code>modelRoles</code>, <code>^model</code> mentions.</li>
+  <li><strong>Verifier pattern:</strong> a second agent validates every claim before it gets baked into
+      an artifact (see his <a href="https://youtu.be/EnXKysJNz_8">Verifier Agent video</a>).</li>
+  <li><strong>Watch the cons:</strong> sloppy prompts create message loops (define end states), cost scales
+      with agent count + communication bounces, and peer-to-peer is not a replacement for orchestration
+      when you genuinely need a leader. omp guards: <code>task.maxRuntimeMs</code>,
+      <code>task.softRequestBudget</code>, forced <code>yield</code>.</li>
+</ul>
+
 <h2 id="recommendation">Recommendation</h2>
 <div class="note">
   <p>Start with <strong>option 1</strong> (no setup, everything above works out of the box);
@@ -338,6 +383,9 @@ cd ~/proj &amp;&amp; omp</code></pre>
       recursive, isolated, asynchronous subagents.</li>
   <li><a href="https://mariozechner.at/posts/2025-11-30-pi-coding-agent">Mario Zechner: building pi</a> &mdash;
       why pi shipped without built-in subagents.</li>
+  <li><a href="https://github.com/disler/pi-vs-claude-code">disler/pi-vs-claude-code</a> &mdash; IndyDevDan's
+      <code>comms</code>/<code>comms-net</code> extensions: the two-way peer messaging the
+      <a href="#case-study">case study</a> is built on (single-device and network modes).</li>
 </ul>
 
 <h3>Blog posts &amp; series</h3>
