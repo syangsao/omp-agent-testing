@@ -89,6 +89,7 @@
         <li><a href="#collab">4. Collab</a></li>
         <li><a href="#agents-vs-skills">5. Agents vs. skills</a></li>
         <li><a href="#recommendation">Recommendation</a></li>
+        <li><a href="#resources">Resources</a></li>
       </ul>
     </nav>
   </div>
@@ -292,6 +293,61 @@ cd ~/proj &amp;&amp; omp</code></pre>
      add <strong>option 2</strong> when you want independent long-running sessions that coordinate;
      use <strong>vibe mode</strong> when you want a hands-off director.</p>
 </div>
+
+<h2 id="resources">Resources</h2>
+<p>Community examples and write-ups of multi-agent setups in omp and pi, found online.</p>
+
+<h3>Built into omp</h3>
+<ul>
+  <li><a href="https://verticalrectangle.com/orchestration.html">Orchestration prompting (verticalrectangle.com)</a> &mdash;
+      five config-free patterns, including <strong>IRC peer messaging</strong> where spawned agents negotiate
+      directly (<code>irc send</code>/<code>irc wait</code>), eval DAGs, and omp-swarm YAML pipelines.</li>
+  <li>Official docs: <a href="https://omp.sh/docs/subagents">Subagents &amp; Agent Hub</a>,
+      <a href="https://omp.sh/docs/subagent-authoring">authoring subagents</a>,
+      <a href="https://omp.sh/docs/collab">collab</a>.</li>
+</ul>
+
+<h3>Cross-session messaging extensions (multiple omp processes)</h3>
+<ul>
+  <li><a href="https://github.com/PIIIX-org/omp-peers">PIIIX-org/omp-peers</a> &mdash;
+      master-session control, groups, task board, named locks, structured
+      <code>DONE</code>/<code>BLOCKED</code>/<code>WAITING</code>/<code>DECISION</code> reports, model routing,
+      multi-host over ssh.</li>
+  <li><a href="https://github.com/tk-425/pip2p">tk-425/pip2p</a> &mdash; WebSocket P2P with file fallback for
+      <em>pi and omp</em>: coordinator/worker, async inbox workflow, remote skill invocation, approval handoffs.</li>
+  <li><a href="https://github.com/nikkoxgonzales/omp-peers">nikkoxgonzales/omp-peers</a> &mdash;
+      lightweight peer awareness: every instance sees every other by name, no broker.</li>
+  <li><a href="https://github.com/stellarlinkco/cross-session-extension">stellarlinkco/cross-session-extension</a> &mdash;
+      minimal cross-session messaging extension.</li>
+  <li>Core history: <a href="https://github.com/can1357/oh-my-pi/issues/7537">#7537</a> (hub messaging is
+      process-local), <a href="https://github.com/can1357/oh-my-pi/issues/8077">#8077</a> (feature request),
+      <a href="https://github.com/can1357/oh-my-pi/pull/14263">PR #14263</a>,
+      <a href="https://github.com/can1357/oh-my-pi/pull/18061">PR #18061</a> (URL-scheme bridge docs).</li>
+</ul>
+
+<h3>Pi ecosystem</h3>
+<ul>
+  <li><a href="https://github.com/edxeth/pi-subagents">edxeth/pi-subagents</a> &mdash; named agents, interactive
+      children in tmux/cmux/zellij/WezTerm/Herdr panes, headless background workers, orchestrator mode.</li>
+  <li><a href="https://meijer.works/articles/give-pi-a-team">Give Pi a Team (meijer.works)</a> &mdash;
+      <code>@mention</code> role files + a <code>@cto</code> planning agent + a shared task board with
+      auto-cascade.</li>
+  <li><a href="https://github.com/chthub/pi-subagents">chthub/pi-subagents</a> &mdash; minimal: heavy work moves
+      to a child <code>pi</code> process, only the answer returns.</li>
+  <li><a href="https://github.com/williamcr01/pi-subagents">williamcr01/pi-subagents</a> &mdash;
+      recursive, isolated, asynchronous subagents.</li>
+  <li><a href="https://mariozechner.at/posts/2025-11-30-pi-coding-agent">Mario Zechner: building pi</a> &mdash;
+      why pi shipped without built-in subagents.</li>
+</ul>
+
+<h3>Blog posts &amp; series</h3>
+<ul>
+  <li><a href="https://www.learnspace.work/posts/omp/06-multi-agent">learnspace.work omp series #6</a> (Chinese)
+      &mdash; multi-agent collaboration.</li>
+  <li><a href="https://makomakogo.github.io/posts/2026/05/06/omp-agents-subagents-and-swarm.html">makomakogo: OMP Agent, Subagent 与 Swarm</a> (Chinese).</li>
+  <li><a href="https://vrnrn.com/writing/oh-my-pi">vrnrn.com: Oh My Pi</a> &mdash; English overview incl. subagents.</li>
+  <li><a href="https://habr.com/ru/articles/1098980">habr.com review</a> (Russian).</li>
+</ul>
 
 </main>
 <footer>
