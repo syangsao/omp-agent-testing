@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiple Talking Agents with omp</title>
+<meta name="description" content="How to set up multiple agents that can talk to each other using omp sessions: subagents, peer instances, vibe mode, and collab.">
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1a202c; --muted: #5a6472; --border: #dfe3e8;
+    --surface: #f6f8fa; --accent: #0969da; --code-bg: #f6f8fa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --fg: #e6edf3; --muted: #8b949e; --border: #30363d;
+      --surface: #161b22; --accent: #58a6ff; --code-bg: #161b22;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  header {
+    border-bottom: 1px solid var(--border); background: var(--surface);
+    padding: 2.5rem 1.5rem 2rem;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { margin: 0 0 .5rem; font-size: 1.9rem; }
+  header p { margin: 0; color: var(--muted); max-width: 70ch; }
+  main { padding: 2rem 1.5rem 4rem; }
+  h2 {
+    margin-top: 2.5rem; padding-bottom: .3rem; border-bottom: 1px solid var(--border);
+    font-size: 1.4rem;
+  }
+  h3 { margin-top: 1.6rem; font-size: 1.1rem; }
+  a { color: var(--accent); }
+  code {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: .85em; background: var(--code-bg);
+    border: 1px solid var(--border); border-radius: 4px; padding: .1em .35em;
+  }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px;
+    padding: .9rem 1rem; overflow-x: auto; line-height: 1.45;
+  }
+  pre code { background: none; border: none; padding: 0; font-size: .85rem; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .92rem; }
+  th, td { border: 1px solid var(--border); padding: .5rem .7rem; text-align: left; vertical-align: top; }
+  th { background: var(--surface); }
+  td code { white-space: nowrap; }
+  nav.toc {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    padding: 1rem 1.25rem; margin-top: 1.5rem;
+  }
+  nav.toc strong { display: block; margin-bottom: .4rem; }
+  nav.toc ul { margin: 0; padding-left: 1.2rem; }
+  nav.toc li { margin: .15rem 0; }
+  .note {
+    border-left: 4px solid var(--accent); background: var(--surface);
+    padding: .6rem 1rem; margin: 1rem 0; border-radius: 0 6px 6px 0;
+  }
+  footer {
+    border-top: 1px solid var(--border); color: var(--muted);
+    padding: 1.5rem; font-size: .85rem; text-align: center;
+  }
+  svg { max-width: 100%; height: auto; display: block; margin: 1rem auto; }
+  svg text { font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: var(--fg); }
+  svg .box { fill: var(--surface); stroke: var(--border); }
+  svg .accent { stroke: var(--accent); }
+  svg .muted { fill: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Multiple Talking Agents with omp</h1>
+    <p>Four ways to run multiple agents that communicate, from the omp docs:
+       subagents inside one session, peer messaging across omp instances,
+       vibe mode directors, and collab session sharing.</p>
+    <nav class="toc">
+      <strong>Contents</strong>
+      <ul>
+        <li><a href="#comparison">Comparison</a></li>
+        <li><a href="#subagents">1. Subagents in one session</a></li>
+        <li><a href="#peers">2. Peer instances across sessions</a></li>
+        <li><a href="#vibe">3. Vibe mode</a></li>
+        <li><a href="#collab">4. Collab</a></li>
+        <li><a href="#recommendation">Recommendation</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+
+<h2 id="comparison">Comparison</h2>
+<table>
+  <thead>
+    <tr><th>Setup</th><th>Scope</th><th>Talking mechanism</th><th>Setup needed</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Subagents (<code>task</code> / eval <code>agent()</code>)</td>
+      <td>One session, hub-and-spoke</td>
+      <td><code>write agent://&lt;id&gt;</code>, <code>agent://all</code> broadcast</td>
+      <td>None &mdash; bundled agents</td>
+    </tr>
+    <tr>
+      <td>Peer instances</td>
+      <td>Multiple omp processes</td>
+      <td><code>read agent://peers</code>, <code>write agent://&lt;pid&gt;</code></td>
+      <td>Just run omp in the same folder</td>
+    </tr>
+    <tr>
+      <td>Vibe mode</td>
+      <td>One director + persistent workers</td>
+      <td><code>vibe_send</code> / <code>vibe_wait</code></td>
+      <td><code>/vibe</code> command</td>
+    </tr>
+    <tr>
+      <td>Collab</td>
+      <td>Humans sharing one session</td>
+      <td>Guest prompts + Agent Hub steering</td>
+      <td><code>/collab</code> + <code>/join</code> link</td>
+    </tr>
+  </tbody>
+</table>
+
+<svg viewBox="0 0 860 220" role="img" aria-label="Two topologies: hub-and-spoke subagents in one session, and a peer mesh across instances">
+  <text x="20" y="24" font-weight="bold">One session: hub and spoke</text>
+  <rect class="box accent" x="330" y="45" width="140" height="44" rx="8"/>
+  <text x="400" y="72" text-anchor="middle">Main agent</text>
+  <rect class="box" x="150" y="150" width="120" height="44" rx="8"/>
+  <text x="210" y="177" text-anchor="middle">Scout</text>
+  <rect class="box" x="340" y="150" width="120" height="44" rx="8"/>
+  <text x="400" y="177" text-anchor="middle">Reviewer</text>
+  <rect class="box" x="530" y="150" width="120" height="44" rx="8"/>
+  <text x="590" y="177" text-anchor="middle">Fixer</text>
+  <line class="accent" x1="370" y1="89" x2="230" y2="150" stroke-width="2"/>
+  <line class="accent" x1="400" y1="89" x2="400" y2="150" stroke-width="2"/>
+  <line class="accent" x1="430" y1="89" x2="570" y2="150" stroke-width="2"/>
+  <text class="muted" x="255" y="115">write agent://&lt;id&gt;</text>
+  <text class="muted" x="560" y="205" font-size="12">results auto-deliver back to parent</text>
+
+  <line x1="700" y1="20" x2="700" y2="200" stroke-dasharray="4 4" opacity="0.4"/>
+  <text x="720" y="24" font-weight="bold">Across instances: peer mesh</text>
+  <rect class="box" x="720" y="60" width="120" height="44" rx="8"/>
+  <text x="780" y="87" text-anchor="middle">omp A (pid 111)</text>
+  <rect class="box" x="720" y="150" width="120" height="44" rx="8"/>
+  <text x="780" y="177" text-anchor="middle">omp B (pid 222)</text>
+  <line class="accent" x1="750" y1="104" x2="750" y2="150" stroke-width="2"/>
+  <line class="accent" x1="810" y1="150" x2="810" y2="104" stroke-width="2"/>
+  <text class="muted" x="720" y="132" font-size="12">write agent://&lt;pid&gt; both ways</text>
+</svg>
+
+<h2 id="subagents">1. Subagents in one session (default, zero config)</h2>
+<p>Spawn with the <code>task</code> tool (batch shape) or <code>agent()</code> / <code>workpool()</code>
+   inside <code>eval</code>:</p>
+<pre><code>{
+  "context": "Repo is a TypeScript CLI; shared goal: fix the parser.",
+  "tasks": [
+    { "name": "Scout", "agent": "scout", "task": "Find where parse errors originate.", "solutionSpace": "cause open" },
+    { "name": "Fixer", "agent": "task", "task": "Implement the fix once Scout reports.", "solutionSpace": "fix given by Scout's findings" }
+  ]
+}</code></pre>
+
+<h3>How they talk</h3>
+<ul>
+  <li><strong>Main &rarr; any agent:</strong> <code>write agent://&lt;id&gt;</code> with message content
+      (steers a running turn, prompts an idle one, revives a parked/killed one).
+      Results auto-deliver back to the parent.</li>
+  <li><strong>Main &rarr; all:</strong> <code>write agent://all</code> (broadcast; main agent only &mdash;
+      a subagent's broadcast is refused, it must DM individually).</li>
+  <li><strong>Agent &rarr; agent/parent:</strong> requires <code>write</code> in that agent's tool list
+      (outbound messaging is explicit; inbound steering is free). Each subagent gets the IRC peer
+      roster in its system prompt, so it knows sibling ids.</li>
+  <li><strong>Bulk payloads:</strong> subagents share the parent's <code>local://</code> root &mdash;
+      write one <code>local://plan.md</code>, reference it in every spawn.</li>
+  <li><strong>Wiring a DAG:</strong> put an upstream's result or <code>agent://&lt;id&gt;</code> handle
+      into a downstream prompt; the <code>wait</code> tool is the wave barrier.</li>
+</ul>
+<p>Watch and hand-steer with <strong>Agent Hub</strong> (<code>Alt+A</code>): roster, transcripts,
+   chat, kill/revive.</p>
+
+<h3>Custom agents that can message</h3>
+<p>Agents are discovered from <code>.omp/agents/*.md</code> (project) or
+   <code>~/.omp/agent/agents/*.md</code> (user), first-wins by name.
+   Give one the <code>write</code> tool so it can talk:</p>
+<pre><code>---
+name: researcher
+description: Investigates a topic and reports findings.
+tools: read, grep, glob, web_search, write
+model: "@smol"
+---
+Research the assignment; report findings via yield.
+Message peers with write agent://&lt;id&gt; when blocked.</code></pre>
+
+<h3>Relevant knobs</h3>
+<ul>
+  <li><code>task.maxRecursionDepth</code> (default <code>1</code>): subagents can't spawn their own
+      children unless raised (e.g. <code>2</code>).</li>
+  <li><code>task.agentModelOverrides.&lt;name&gt;</code> / <code>modelRoles</code> in
+      <code>~/.omp/agent/config.yml</code> to pin models per agent/role.</li>
+  <li><code>task.agentIdleTtlMs</code> (default 7 min): idle agents park; messaging revives them.</li>
+</ul>
+
+<h2 id="peers">2. Multiple omp sessions talking to each other (peer mesh)</h2>
+<p>Run <code>omp</code> in several terminals &mdash; <strong>same folder</strong> makes them
+   discoverable to each other:</p>
+<pre><code># terminal 1
+cd ~/proj &amp;&amp; omp
+# terminal 2
+cd ~/proj &amp;&amp; omp</code></pre>
+<p>From either session's agent:</p>
+<table>
+  <thead><tr><th>Command</th><th>Effect</th></tr></thead>
+  <tbody>
+    <tr><td><code>read agent://peers</code></td><td>Lists agents of other omp instances in this folder</td></tr>
+    <tr><td><code>read agent://peers?all</code></td><td>Same, across every folder</td></tr>
+    <tr><td><code>write agent://&lt;pid&gt;</code></td><td>Message another instance's <strong>main agent</strong> (delivery receipt returned)</td></tr>
+    <tr><td><code>read</code>/<code>write agent://&lt;pid&gt;/&lt;id&gt;</code></td><td>Read/message that instance's <strong>subagent</strong> &mdash; works in any folder</td></tr>
+    <tr><td><code>read history://</code></td><td>Discover registered agents and retained on-disk transcripts</td></tr>
+  </tbody>
+</table>
+<p>So instance A's agent can say <code>write agent://12345</code> &rarr; &ldquo;what's your status on
+   X?&rdquo; and instance B's main agent receives it as a peer message and can reply the same way.
+   This is the actual &ldquo;multiple agents talking via omp sessions&rdquo; path &mdash; no extra config,
+   discovery is folder-scoped.</p>
+
+<h2 id="vibe">3. Vibe mode (packaged director setup)</h2>
+<p><code>/vibe</code> turns the top-level session into a director of <strong>persistent</strong> worker
+   sessions (real keep-alive subagents with their own transcripts):</p>
+<ul>
+  <li><code>vibe_spawn { cli: "fast"|"good", prompt }</code> &mdash; start a worker
+      (<code>sonic</code>/<code>task</code> tiers)</li>
+  <li><code>vibe_send { session, message }</code> &mdash; steer/queue the next turn</li>
+  <li><code>vibe_wait</code>, <code>vibe_list</code>, <code>vibe_kill</code> &mdash; barriers, roster, teardown</li>
+</ul>
+<p>Workers' turn results self-deliver into the director conversation; <code>agent://&lt;id&gt;</code>
+   holds full output. Route worker models via <code>task.agentModelOverrides.sonic/.task</code> +
+   <code>modelRoles</code>.</p>
+
+<h2 id="collab">4. Collab (humans, not agents, talking)</h2>
+<p><code>/collab</code> prints a join link; <code>omp join "&lt;link&gt;"</code> (or a browser) renders
+   the <strong>same session</strong> natively on another machine. Full-link guests can prompt,
+   interrupt, and steer the host's subagents through Agent Hub. This shares one agent among people
+   &mdash; use it alongside the others, not instead of them.</p>
+
+<h2 id="recommendation">Recommendation</h2>
+<div class="note">
+  <p>Start with <strong>option 1</strong> (no setup, everything above works out of the box);
+     add <strong>option 2</strong> when you want independent long-running sessions that coordinate;
+     use <strong>vibe mode</strong> when you want a hands-off director.</p>
+</div>
+
+</main>
+<footer>
+  Compiled from omp harness docs (<code>omp://tools/task.md</code>,
+  <code>omp://task-agent-discovery.md</code>, <code>omp://agent-hub.md</code>,
+  <code>omp://collab.md</code>, <code>omp://vibe-mode.md</code>).
+</footer>
+</body>
+</html>
