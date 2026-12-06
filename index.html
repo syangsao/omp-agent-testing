@@ -49,6 +49,7 @@
   th, td { border: 1px solid var(--border); padding: .5rem .7rem; text-align: left; vertical-align: top; }
   th { background: var(--surface); }
   td code { white-space: nowrap; }
+  .table-scroll { overflow-x: auto; }
   nav.toc {
     background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
     padding: 1rem 1.25rem; margin-top: 1.5rem;
@@ -86,6 +87,7 @@
         <li><a href="#peers">2. Peer instances across sessions</a></li>
         <li><a href="#vibe">3. Vibe mode</a></li>
         <li><a href="#collab">4. Collab</a></li>
+        <li><a href="#agents-vs-skills">5. Agents vs. skills</a></li>
         <li><a href="#recommendation">Recommendation</a></li>
       </ul>
     </nav>
@@ -246,6 +248,44 @@ cd ~/proj &amp;&amp; omp</code></pre>
    interrupt, and steer the host's subagents through Agent Hub. This shares one agent among people
    &mdash; use it alongside the others, not instead of them.</p>
 
+<h2 id="agents-vs-skills">5. Agents vs. skills</h2>
+<p>A common confusion: omp has no file literally named <code>agent.md</code> &mdash; agent definitions
+   are any <code>.md</code> files in an <code>agents/</code> directory; skills live in
+   <code>&lt;skill-name&gt;/SKILL.md</code>. They are different things: an
+   <strong>agent definition</strong> is a <em>worker you spawn</em>; a <strong>skill</strong> is a
+   <em>capability pack you load into a session</em>.</p>
+<div class="table-scroll">
+<table>
+  <thead>
+    <tr><th></th><th>Agent definition (<code>agents/*.md</code>)</th><th>Skill (<code>SKILL.md</code>)</th></tr>
+  </thead>
+  <tbody>
+    <tr><th>What it is</th><td>A subagent type &mdash; identity, model, toolset, system prompt</td><td>Knowledge/workflow content &mdash; instructions + assets</td></tr>
+    <tr><th>Runs as</th><td>Its own child session: own model, transcript (<code>&lt;id&gt;.jsonl</code>), output (<code>agent://&lt;id&gt;</code>)</td><td>Nothing &mdash; passive text injected into an existing session's context</td></tr>
+    <tr><th>Invoked by</th><td>Dispatch by name: <code>task { agent: "researcher", ... }</code> or eval <code>agent()</code></td><td>Model reads <code>skill://&lt;name&gt;</code> on demand, or user types <code>/skill:&lt;name&gt;</code></td></tr>
+    <tr><th>System prompt role</th><td>Not in the main prompt at all &mdash; only its name/description appear in the <code>task</code> tool description</td><td>Name + description listed in the system prompt; full body loaded only when read</td></tr>
+    <tr><th>Frontmatter</th><td><code>name</code>, <code>description</code>, <code>tools</code>, <code>spawns</code>, <code>model</code>, <code>output</code>, <code>thinking-level</code>, <code>prewalk</code>, <code>advisor</code>, <code>autoloadSkills</code>, <code>memory</code>, ...</td><td><code>name</code>, <code>description</code>, <code>globs</code>, <code>alwaysApply</code>, <code>hide</code>, <code>enabled</code>, <code>disableModelInvocation</code></td></tr>
+    <tr><th>Body means</th><td>The subagent's system prompt</td><td>The instructions the session follows</td></tr>
+    <tr><th>Locations</th><td><code>.omp/agents/</code> (project), <code>~/.omp/agent/agents/</code> (user), plugins, bundled</td><td><code>&lt;root&gt;/skills/&lt;name&gt;/SKILL.md</code> from many providers: <code>.omp</code>, claude/codex/agents dirs, plugins, Skillshare, auto-learn</td></tr>
+    <tr><th>Managed via</th><td><code>/agents</code> hub</td><td><code>/skills</code> (<code>list</code>, <code>learned</code>, <code>forget</code>)</td></tr>
+    <tr><th>Docs</th><td><code>omp://task-agent-discovery.md</code></td><td><code>omp://skills.md</code></td></tr>
+  </tbody>
+</table>
+</div>
+<h3>How they connect</h3>
+<p>An agent can pull skills in &mdash; <code>autoloadSkills: [pdf, postgres]</code> frontmatter injects
+   those skill bodies into the subagent before its first prompt (autoloaded variant, provenance-tagged).
+   Skills are composable content; agents are the execution units that can consume them.</p>
+<h3>Rule of thumb</h3>
+<ul>
+  <li>Need a <strong>separate worker</strong> with its own model/tools/transcript (e.g. a read-only
+      reviewer, a sonic-style executor)? &rarr; <strong>agent definition</strong>.</li>
+  <li>Need <strong>reusable know-how</strong> any session can consult (a deploy runbook, a file-format
+      spec, a coding convention)? &rarr; <strong>skill</strong>.</li>
+  <li>Need persistent instructions for <em>this repo/project</em> always in context? &rarr; neither:
+      that's <code>AGENTS.md</code>/context files.</li>
+</ul>
+
 <h2 id="recommendation">Recommendation</h2>
 <div class="note">
   <p>Start with <strong>option 1</strong> (no setup, everything above works out of the box);
@@ -257,7 +297,8 @@ cd ~/proj &amp;&amp; omp</code></pre>
 <footer>
   Compiled from omp harness docs (<code>omp://tools/task.md</code>,
   <code>omp://task-agent-discovery.md</code>, <code>omp://agent-hub.md</code>,
-  <code>omp://collab.md</code>, <code>omp://vibe-mode.md</code>).
+  <code>omp://collab.md</code>, <code>omp://vibe-mode.md</code>,
+  <code>omp://skills.md</code>).
 </footer>
 </body>
 </html>
