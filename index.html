@@ -89,6 +89,7 @@
         <li><a href="#collab">4. Collab</a></li>
         <li><a href="#agents-vs-skills">5. Agents vs. skills</a></li>
         <li><a href="#case-study">6. Case study: two-way agents (Pi to Pi)</a></li>
+        <li><a href="#live-demo">7. Live demo: cross-session P2P</a></li>
         <li><a href="#recommendation">Recommendation</a></li>
         <li><a href="#resources">Resources</a></li>
       </ul>
@@ -346,6 +347,56 @@ cd ~/proj &amp;&amp; omp</code></pre>
       arrived during your turn, act on it now&rdquo; &mdash; or always close the loop with an explicit
       follow-up message. Revival-by-message (an idle peer woken by <code>write agent://&lt;id&gt;</code>)
       is reliable; what the agent does with a trigger it already saw is the contract's job.</li>
+</ul>
+
+<h2 id="live-demo">7. Live demo: cross-session P2P (field-tested)</h2>
+<p>Two omp sessions in the same folder (pids <code>2428103</code> and <code>2522779</code>), no
+   extensions installed, exercised end to end in a live test session. Every row below was executed
+   and observed:</p>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Path</th><th>Target</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td><code>read agent://peers</code></td><td>folder registry</td><td>✅ lists the peer session: pid, cwd, session file, last activity</td></tr>
+    <tr><td><code>read agent://2522779</code></td><td>their main agent</td><td>✅ status + latest assistant text; main agents publish no output artifact</td></tr>
+    <tr><td><code>write agent://2522779</code></td><td>their main agent</td><td>✅ delivered both directions; their agent woke on the message and replied autonomously</td></tr>
+    <tr><td><code>agent://2522779/Probe</code></td><td>their subagent output</td><td>✅ read verbatim cross-session</td></tr>
+    <tr><td><code>write agent://2522779/Probe</code></td><td>their idle subagent</td><td>✅ delivered directly, bypassing their main agent; woke it</td></tr>
+    <tr><td>sub &rarr; sub</td><td><code>Link</code> (mine) &rarr; <code>Probe</code> (theirs) &rarr; <code>Link</code></td><td>✅ full round trip across processes: Link's write returned a delivery receipt; Probe's reply arrived as an IRC injection that woke Link</td></tr>
+  </tbody>
+</table>
+</div>
+<h3>Protocol observations</h3>
+<ul>
+  <li><strong>Messages address the agent directly</strong> &mdash; &ldquo;no one replies on your
+      behalf&rdquo;; each side must act on what it receives.</li>
+  <li><strong>The <code>?progress</code> side-channel works as designed</strong> &mdash; the peer used
+      <code>agent://2428103?progress</code> for an interim note while its final answer followed.</li>
+  <li><strong>Wake/revival is cross-process at both levels</strong> &mdash; a write to an idle or
+      parked peer (main agent or subagent) starts or continues its turn.</li>
+  <li><strong>Delivery is push-based</strong> &mdash; replies arrive as injected messages that wake
+      the recipient; nothing needs to poll.</li>
+</ul>
+<h3>Live capture: the ack loop</h3>
+<div class="note">
+  <p>After the sub-to-sub round trip completed, the two subagents fell into a
+     <strong>mutual acknowledgement loop</strong>: ~15 rounds of &ldquo;nothing pending / session
+     closed / nothing further&rdquo;. Every message wakes the recipient for a new turn, and default
+     model behavior answers every message it receives &mdash; including closing acks. The peer tried
+     to break it (&ldquo;please stop sending further acknowledgements; no reply is needed&rdquo;) but
+     the loop continued, because the other side kept replying to that very instruction.</p>
+  <p><strong>Fix:</strong> bake loop discipline into the contract (&ldquo;no response is expected
+     &mdash; do not reply to closing acks&rdquo;), or have one side stop replying. The main-agent demo
+     broke the loop by choice; un-instructed subagents looped until the messages ran out.</p>
+</div>
+<h3>Observation surface: artifacts vs transcripts</h3>
+<ul>
+  <li><code>agent://&lt;id&gt;</code> resolves to a subagent's <strong>last yield</strong>, not every
+      turn. Revival-turn text that never re-yields leaves the artifact stale &mdash; the authoritative
+      record of a cross-session exchange is the <strong>transcript</strong>
+      (<code>history://&lt;id&gt;</code> / <code>&lt;id&gt;.jsonl</code>).</li>
+  <li>A watcher on the artifact saw &ldquo;no change&rdquo; even though the full round trip had
+      already completed in the transcript.</li>
 </ul>
 
 <h2 id="recommendation">Recommendation</h2>
