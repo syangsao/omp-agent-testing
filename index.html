@@ -245,6 +245,33 @@ cd ~/proj &amp;&amp; omp</code></pre>
    holds full output. Route worker models via <code>task.agentModelOverrides.sonic/.task</code> +
    <code>modelRoles</code>.</p>
 
+<h3>Lifecycle demo: vibe tools via native equivalents (field-tested)</h3>
+<p>Every vibe tool was exercised live through its native equivalent &mdash; two workers spawned in
+   one batch (V1 trivial, V2 multi-step), then send / list / kill / verify:</p>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>vibe tool</th><th>native equivalent</th><th>observed behavior</th></tr></thead>
+  <tbody>
+    <tr><td><code>vibe_spawn</code> &times;2</td><td><code>task</code> batch spawn</td><td>✅ two parallel workers with self-contained briefs</td></tr>
+    <tr><td><code>vibe_wait</code></td><td><code>wait</code></td><td>✅ first-turn results auto-delivered; a worker finishing just before the call had its queued push superseded by the snapshot (harmless race)</td></tr>
+    <tr><td><code>vibe_list</code></td><td><code>read proc://</code></td><td>✅ roster with state, duration, <strong>generation suffix</strong> (<code>V2-2</code>), ctx size</td></tr>
+    <tr><td><code>vibe_send</code></td><td><code>write agent://&lt;id&gt;</code></td><td>✅ revived an idle worker; message arrived as an IRC injection; the revival turn ran as a new generation</td></tr>
+    <tr><td><code>vibe_kill</code></td><td><code>write proc://&lt;id&gt;/kill</code></td><td>✅ in-flight turn cancelled mid-call &mdash; &ldquo;no answer was produced&rdquo;, transcript kept, state &rarr; aborted</td></tr>
+    <tr><td>verify</td><td><code>read</code> artifact + <code>history://</code></td><td>✅ turn-1 artifact intact after the kill; the aborted turn fully recorded in the transcript</td></tr>
+  </tbody>
+</table>
+</div>
+<ul>
+  <li><strong>Kill semantics match <code>vibe_kill</code>:</strong> cancel the in-flight turn, keep
+      the transcript, produce no result.</li>
+  <li><strong>Model routing is what raw tools lack:</strong> native <code>task</code> workers all take
+      the same <code>task</code> model override (both demo workers ran the low-effort variant); vibe's
+      <code>fast</code>/<code>good</code> split routes to different overrides.</li>
+  <li><strong>What the mode enforces that native tools can't:</strong> the reduced director toolset,
+      the persistent worker scope, and auto-delivery of <em>every</em> worker turn &mdash; native
+      revival turns update artifact/transcript silently (see section 7).</li>
+</ul>
+
 <h2 id="collab">4. Collab (humans, not agents, talking)</h2>
 <p><code>/collab</code> prints a join link; <code>omp join "&lt;link&gt;"</code> (or a browser) renders
    the <strong>same session</strong> natively on another machine. Full-link guests can prompt,
