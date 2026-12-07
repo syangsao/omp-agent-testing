@@ -332,6 +332,22 @@ cd ~/proj &amp;&amp; omp</code></pre>
       <code>task.softRequestBudget</code>, forced <code>yield</code>.</li>
 </ul>
 
+<h3>Field notes: steering vs. trigger (live subagent test)</h3>
+<p>A three-agent test (Scout + an Alice/Bob handshake over <code>agent://</code> messaging) exercised
+   every channel &mdash; batch spawn, mid-turn steering, idle revival, parent follow-up &mdash; and
+   surfaced one subtle trap worth designing around:</p>
+<ul>
+  <li><strong>Delivery &ne; action.</strong> A message arriving mid-turn lands in the receiver's context
+      as steering, but it does not automatically trigger the next step. In the test, Bob received the
+      ping mid-turn, but his contract said &ldquo;record when a <em>future</em> message arrives&rdquo;
+      &mdash; so it went unrecorded until the parent re-triggered him with
+      <code>write agent://Bob</code>.</li>
+  <li><strong>The fix:</strong> make handshake contracts idempotent &mdash; &ldquo;if the trigger already
+      arrived during your turn, act on it now&rdquo; &mdash; or always close the loop with an explicit
+      follow-up message. Revival-by-message (an idle peer woken by <code>write agent://&lt;id&gt;</code>)
+      is reliable; what the agent does with a trigger it already saw is the contract's job.</li>
+</ul>
+
 <h2 id="recommendation">Recommendation</h2>
 <div class="note">
   <p>Start with <strong>option 1</strong> (no setup, everything above works out of the box);
